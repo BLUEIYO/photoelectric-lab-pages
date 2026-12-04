@@ -1,0 +1,1166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>光电效应虚拟实验</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 100%/1.55 system-ui, sans-serif;
+      --page: #101b25;
+      --surface: #192833;
+      --well: #121f2a;
+      --line: #3a4d5a;
+      --text: #edf4f5;
+      --muted: #afc3cb;
+      --green: #84e5ca;
+      --gold: #ffd195;
+      color: var(--text);
+      background: var(--page);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 72rem; margin: auto; padding: clamp(1rem, 3vw, 2.5rem); }
+    header { padding-bottom: 1rem; }
+    h1, h2 { line-height: 1.2; }
+    h1 { margin: 0; font-size: clamp(1.75rem, 5vw, 3rem); letter-spacing: -.04em; }
+    h2 { margin: 0 0 .65rem; font-size: 1.14rem; }
+    p { margin: .55rem 0 0; }
+    small, .muted { color: var(--muted); }
+    .experiment, .charts { display: grid; gap: 1rem; }
+    .charts { margin-top: 1rem; }
+    .card { min-width: 0; padding: clamp(.8rem, 2vw, 1.25rem); border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
+    .control + .control { border-top: 1px solid var(--line); margin-top: .4rem; padding-top: .4rem; }
+    .control-line { display: flex; gap: .4rem; align-items: center; justify-content: space-between; }
+    .control-line > label { font-weight: 650; }
+    .number-with-unit { display: flex; gap: .25rem; align-items: center; flex-shrink: 0; }
+    input, select, textarea, button { font: inherit; }
+    select, textarea, button { min-height: 44px; padding: .45rem .65rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--well); color: var(--text); }
+    select, textarea { display: block; width: 100%; margin-top: .25rem; }
+    textarea { resize: vertical; }
+    button { cursor: pointer; font-weight: 650; }
+    button:disabled { cursor: default; opacity: .62; }
+    .primary { background: var(--green); color: var(--well); }
+    .flow { margin-bottom: 1rem; }
+    .flow > select { max-width: 27rem; }
+    .flow form { margin-top: .75rem; max-width: 42rem; }
+    .flow form button { margin-top: .5rem; }
+    .record-actions { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+    .record-actions p { font-size: .85rem; }
+    .records { margin-top: 1rem; }
+    .records header { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; justify-content: space-between; padding: 0; }
+    .records h2 { margin: 0; }
+    .record-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .6rem; padding: 0; margin: .75rem 0 0; list-style: none; }
+    .record-list:empty { display: none; }
+    .record-list li { min-width: 0; padding: .65rem; border-radius: .45rem; background: var(--well); }
+    .record-list small { margin-left: .4rem; }
+    .record-list dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .6rem; margin: .45rem 0 0; }
+    .assessment { margin-top: 1rem; }
+    .assessment-groups { display: grid; gap: .85rem; margin: .85rem 0; }
+    .assessment fieldset { min-width: 0; margin: 0; padding: .65rem; border: 1px solid var(--line); border-radius: .45rem; }
+    .assessment legend { padding: 0 .25rem; font-weight: 650; }
+    .assessment label { display: block; margin-top: .5rem; }
+    .assessment label:first-of-type { margin-top: 0; }
+    .assessment input { display: block; margin-top: .25rem; }
+    .assessment-result:not(:empty) { margin-top: .75rem; padding: .65rem; border-radius: .45rem; background: var(--well); }
+    .assessment-result h3 { margin: .6rem 0 .25rem; font-size: 1rem; }
+    .assessment-result h3:first-child { margin-top: 0; }
+    .assessment-result ul { padding-left: 1.2rem; margin: 0; }
+    .tutor { margin-top: 1rem; }
+    .tutor-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); }
+    .tutor form + form { margin-top: .85rem; padding-top: .85rem; border-top: 1px solid var(--line); }
+    .tutor label { display: block; margin-top: .65rem; }
+    .tutor select, #tutor-key { max-width: 24rem; }
+    #tutor-key { display: block; width: 100%; min-height: 44px; margin-top: .25rem; padding: .45rem .65rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--well); color: var(--text); }
+    .tutor-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+    .tutor-output { margin-top: .8rem; padding: .65rem; border-radius: .45rem; background: var(--well); }
+    #tutor-context { margin: 0; font-size: .9rem; }
+    #tutor-stale { color: var(--gold); }
+    #tutor-reply { white-space: pre-wrap; overflow-wrap: anywhere; }
+    input[type=number] { width: 5.1rem; min-height: 44px; padding: .2rem .35rem; text-align: right; border: 1px solid var(--line); border-radius: .45rem; background: var(--well); color: var(--text); font-variant-numeric: tabular-nums; }
+    input[type=range] { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--green); cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+    .readings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .5rem; margin: .8rem 0 0; }
+    .readings > div { min-width: 0; padding: .45rem .55rem; background: var(--well); border-radius: .45rem; }
+    dt { font-size: .8rem; color: var(--muted); }
+    dd { margin: .1rem 0 0; font-size: .95rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+    #current { color: var(--green); }
+    svg { display: block; width: 100%; height: auto; }
+    .diagram, .plot { border-radius: .65rem; background: var(--well); }
+    .diagram text { font-size: 14px; fill: var(--text); }
+    .diagram .diagram-note { font-size: 12px; fill: var(--muted); }
+    .beam { fill: none; stroke: var(--gold); stroke-linecap: round; }
+    [visibility=hidden] { visibility: hidden; }
+    #device-state { min-height: 1.55em; color: var(--green); font-weight: 650; }
+    .plot text { font-size: 13px; fill: var(--muted); }
+    .grid-line { stroke: var(--line); stroke-width: 1; }
+    .theory, .curve { fill: none; stroke: var(--green); stroke-width: 2.5; stroke-linejoin: round; }
+    .theory, .stop-line { stroke-dasharray: 5 4; }
+    .stop-line { stroke: var(--gold); stroke-width: 1.5; }
+    .current-point { fill: var(--gold); stroke: var(--well); stroke-width: 1.5; }
+    .record-point { fill: none; stroke: var(--green); stroke-width: 2; }
+    .legend { margin: .5rem 0; min-height: 1.55em; color: var(--muted); font-size: .85rem; }
+    .legend b { color: var(--gold); }
+    details { margin-top: .65rem; }
+    summary { display: list-item; align-content: center; min-height: 44px; cursor: pointer; color: var(--green); }
+    table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+    th, td { padding: .4rem .2rem; border-top: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
+    td { font-variant-numeric: tabular-nums; }
+    @media (min-width: 52rem) {
+      .experiment { grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); }
+      .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .assessment-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>光电效应虚拟实验</h1>
+      <p class="muted">调节三个参数，观察钠阴极的光电子逸出与收集电流。</p>
+      <a class="tutor-link" href="#tutor-title">AI 助教与密钥设置</a>
+    </header>
+    <section class="card flow" aria-labelledby="flow-title">
+      <h2 id="flow-title"><label for="experiment-task">实验任务</label></h2>
+      <select id="experiment-task" aria-describedby="task-guide">
+        <option value="open">开放探索</option>
+        <option value="intensity">固定频率，改变光强</option>
+        <option value="frequency">固定光强，改变频率</option>
+      </select>
+      <p id="task-guide" class="muted">可以自由调节三个参数，手动保存感兴趣的读数。</p>
+      <form id="prediction-form" hidden>
+        <label for="prediction">你的预测</label>
+        <textarea id="prediction" rows="2" maxlength="1000" aria-describedby="task-guide" required></textarea>
+        <button type="submit">提交预测</button>
+        <p id="prediction-status" class="muted" role="status"></p>
+      </form>
+    </section>
+    <div class="experiment">
+      <section class="card" aria-labelledby="parameters-title">
+        <h2 id="parameters-title">实验条件</h2>
+        <div class="control">
+          <div class="control-line">
+            <label for="frequency">频率</label>
+            <div class="number-with-unit"><input id="frequency-value" type="number" inputmode="numeric" aria-label="频率数值（THz）"><small>THz</small></div>
+          </div>
+          <input id="frequency" type="range" aria-label="频率（THz）">
+        </div>
+        <div class="control">
+          <div class="control-line">
+            <label for="intensity">相对光强</label>
+            <div class="number-with-unit"><input id="intensity-value" type="number" inputmode="numeric" aria-label="光强数值（百分比）"><small>%</small></div>
+          </div>
+          <input id="intensity" type="range" aria-label="相对光强（百分比）">
+        </div>
+        <div class="control">
+          <div class="control-line">
+            <label for="voltage">反向电压</label>
+            <div class="number-with-unit"><input id="voltage-value" type="number" inputmode="decimal" aria-label="反向电压数值（V）"><small>V</small></div>
+          </div>
+          <input id="voltage" type="range" aria-label="反向电压（V）">
+        </div>
+        <dl class="readings" aria-label="仿真读数">
+          <div><dt>材料阈频</dt><dd id="threshold"></dd></div>
+          <div><dt>收集电流</dt><dd id="current"></dd></div>
+          <div><dt>最大初动能</dt><dd id="energy"></dd></div>
+          <div><dt>理论遏止电压</dt><dd id="stop-voltage"></dd></div>
+        </dl>
+        <p><small>读数为仿真值，钠的逸出功取 2.46 eV。</small></p>
+        <div class="record-actions">
+          <button id="record-data" class="primary" type="button" aria-describedby="record-status" disabled>记录当前数据</button>
+          <p id="record-status" class="muted" role="status"></p>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="device-title">
+        <h2 id="device-title">光电管示意</h2>
+        <svg class="diagram" viewBox="0 0 400 240" role="img" aria-label="光照射左侧钠阴极，真空光电管右侧为收集极，外电路接有电源和电流表">
+          <defs>
+            <linearGradient id="tube" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox">
+              <stop stop-color="#294555"/>
+              <stop offset="1" stop-color="#182b39"/>
+            </linearGradient>
+          </defs>
+          <path d="M 113,144 V 202 H 190 M 206,202 H 250 M 282,202 H 312 V 144" fill="none" stroke="#78939e" stroke-width="2"/>
+          <path d="M 190,190 V 214 M 206,196 V 208" stroke="#afc3cb" stroke-width="2.5"/>
+          <circle cx="266" cy="202" r="16" fill="#192833" stroke="#78939e" stroke-width="2"/>
+          <text x="266" y="207" text-anchor="middle">A</text>
+          <text class="diagram-note" x="198" y="229" text-anchor="middle">反向电源</text>
+          <rect x="86" y="40" width="252" height="124" rx="55" fill="url(#tube)" stroke="#78939e" stroke-width="1.5"/>
+          <text class="diagram-note" x="215" y="59" text-anchor="middle">真空光电管</text>
+          <rect x="107" y="77" width="12" height="68" rx="6" fill="#ffd195"/>
+          <rect x="306" y="77" width="12" height="68" rx="6" fill="#afc3cb"/>
+          <text x="113" y="184" text-anchor="middle">钠阴极</text>
+          <text x="312" y="184" text-anchor="middle">收集极</text>
+          <circle cx="46" cy="47" r="11" fill="#263a43" stroke="#ffd195" stroke-width="2"/>
+          <text x="43" y="22" text-anchor="middle">光源</text>
+          <path id="beam" class="beam" d="M 52,43 L 112,88 M 48,48 L 112,109 M 44,53 L 112,130" stroke-width="3"/>
+          <g id="electrons" fill="#84e5ca" aria-hidden="true">
+            <circle r="3.5"/><circle r="3"/><circle r="3.5"/><circle r="3"/><circle r="3.5"/><circle r="3"/>
+          </g>
+        </svg>
+        <p id="device-state" role="status"></p>
+        <small>光束颜色和粒子轨迹为示意。</small>
+      </section>
+    </div>
+    <section class="card records" aria-labelledby="records-title">
+      <header>
+        <h2 id="records-title">仿真记录</h2>
+        <button id="export-csv" type="button" disabled>下载 CSV</button>
+      </header>
+      <p><small>刷新会清空本次记录和预测，需要保留记录时请先下载 CSV。</small></p>
+      <p id="records-empty" class="muted">暂无记录。</p>
+      <ol id="record-list" class="record-list" role="list"></ol>
+    </section>
+    <div class="charts">
+      <section class="card" aria-labelledby="iv-title">
+        <h2 id="iv-title">光电流与反向电压</h2>
+        <svg id="iv-plot" class="plot" viewBox="0 0 380 216" aria-labelledby="iv-title iv-legend" role="img">
+          <g class="axes"/><path class="curve"/><line class="stop-line"/><circle class="current-point" r="5"/>
+        </svg>
+        <p class="legend" id="iv-legend"></p>
+        <details>
+          <summary>查看 I–U 仿真数据</summary>
+          <table aria-label="光电流与反向电压仿真数据">
+            <thead><tr><th scope="col">条件</th><th scope="col">反向电压（V）</th><th scope="col">光电流（a.u.）</th></tr></thead>
+            <tbody id="iv-table"></tbody>
+          </table>
+        </details>
+      </section>
+      <section class="card" aria-labelledby="stop-title">
+        <h2 id="stop-title">频率与理论遏止电压</h2>
+        <svg id="stop-plot" class="plot" viewBox="0 0 380 216" aria-labelledby="stop-title stop-legend" role="img">
+          <g class="axes"/><path class="theory"/><g id="stop-record-points"/><circle class="current-point" r="5"/>
+        </svg>
+        <p class="legend" id="stop-legend">虚线为理论关系，圆点为当前理论值，方框为有可测遏止电压的仿真记录。同频率的方框重合。</p>
+        <details>
+          <summary>查看频率与遏止电压仿真数据</summary>
+          <table aria-label="频率与遏止电压仿真数据">
+            <thead><tr><th scope="col">条件</th><th scope="col">频率（THz）</th><th scope="col">理论值（V）</th></tr></thead>
+            <tbody id="stop-table"></tbody>
+            <tbody id="stop-record-table"></tbody>
+          </table>
+        </details>
+      </section>
+    </div>
+    <section class="card assessment" aria-labelledby="assessment-title">
+      <h2 id="assessment-title">实验评估</h2>
+      <form id="assessment-form" autocomplete="off" novalidate>
+        <p class="muted">每组选择两条仿真记录作为证据。遏止电压题的允许误差为 ±0.01 V。</p>
+        <div class="assessment-groups">
+          <fieldset>
+            <legend>固定频率，改变光强</legend>
+            <label for="intensity-a">记录 A</label>
+            <select id="intensity-a"><option value="">请选择记录</option></select>
+            <label for="intensity-b">记录 B</label>
+            <select id="intensity-b"><option value="">请选择记录</option></select>
+          </fieldset>
+          <fieldset>
+            <legend>固定光强，改变频率</legend>
+            <label for="frequency-a">记录 A</label>
+            <select id="frequency-a"><option value="">请选择记录</option></select>
+            <label for="voltage-a">记录 A 的理论遏止电压（V）</label>
+            <input id="voltage-a" type="number" inputmode="decimal" min="0" step="any" disabled>
+            <label for="frequency-b">记录 B</label>
+            <select id="frequency-b"><option value="">请选择记录</option></select>
+            <label for="voltage-b">记录 B 的理论遏止电压（V）</label>
+            <input id="voltage-b" type="number" inputmode="decimal" min="0" step="any" disabled>
+          </fieldset>
+        </div>
+        <button type="submit" class="primary">提交评估</button>
+      </form>
+      <div id="assessment-result" class="assessment-result" role="status"></div>
+    </section>
+    <section class="card tutor" aria-labelledby="tutor-title">
+      <h2 id="tutor-title" tabindex="-1">AI 助教</h2>
+      <form id="tutor-key-form" autocomplete="off">
+        <label for="tutor-key">DeepSeek API Key</label>
+        <input id="tutor-key" type="password" maxlength="512" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="tutor-key-status">
+        <div class="tutor-actions">
+          <button id="tutor-configure" type="submit" disabled>启用或更新密钥</button>
+          <button id="tutor-clear" type="button" disabled>清除密钥</button>
+        </div>
+        <p id="tutor-key-status" class="muted" role="status">未配置密钥。可继续实验与本地评估。</p>
+      </form>
+      <form id="tutor-form" autocomplete="off" novalidate>
+        <label for="tutor-mode">反馈方式</label>
+        <select id="tutor-mode">
+          <option value="ask">提问</option>
+          <option value="hint">请求实验提示</option>
+          <option value="conclusion">提交结论求反馈</option>
+        </select>
+        <label id="tutor-input-label" for="tutor-input">你的问题</label>
+        <textarea id="tutor-input" rows="3" maxlength="1000" aria-describedby="tutor-disclosure"></textarea>
+        <p id="tutor-disclosure" class="muted"><small>发送会将本次文字、实验条件及相关仿真记录交给 DeepSeek，费用计入该 Key 对应的账户。追问时请写清所指条件。</small></p>
+        <div class="tutor-actions">
+          <button id="tutor-send" class="primary" type="submit" disabled>发送问题</button>
+          <button id="tutor-retry" type="submit" hidden>按当前条件重试</button>
+          <button id="tutor-cancel" type="button" hidden>取消请求</button>
+        </div>
+        <p id="tutor-status" role="status"></p>
+      </form>
+      <div id="tutor-output" class="tutor-output" hidden>
+        <p id="tutor-context" class="muted"></p>
+        <p id="tutor-stale" role="status" hidden>基于旧快照。实验条件、记录或评估选择已更新。</p>
+        <p id="tutor-reply" aria-label="AI 助教建议" hidden></p>
+      </div>
+      <details>
+        <summary>查看公式提示</summary>
+        <p>先比较频率与阈频。阈频以上，理论遏止电压满足 eU<sub>s</sub> = hf − φ。比较光强时，保持频率和反向电压一致。达到遏止电压时，光电子仍可逸出，收集电流为零。</p>
+      </details>
+    </section>
+  </main>
+  <script id="physics-model">
+    'use strict';
+    const workFunctionEv = 2.46;
+    const planckEvPerTHz = (6.62607015e-34 / 1.602176634e-19) * 1e12;
+    const thresholdTHz = workFunctionEv / planckEvPerTHz;
+    const inputLimits = {
+      frequencyTHz: { min: 450, max: 900, initial: 650, step: 1 },
+      intensityPct: { min: 0, max: 100, initial: 50, step: 1 },
+      reverseVoltageV: { min: 0, max: 1.5, initial: 0, step: 0.001 },
+    };
+
+    function normalizeParams(params) {
+      const normalized = {};
+      for (const [name, { min, max, initial }] of Object.entries(inputLimits)) {
+        const input = params?.[name];
+        const numeric = typeof input === 'number' || (typeof input === 'string' && input.trim());
+        const value = numeric ? Number(input) : NaN;
+        normalized[name] = Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : initial;
+      }
+      return normalized;
+    }
+
+    function calculate(params) {
+      // Keep the exact voltage for calculation and curve sampling. The slider supplies its own step.
+      const { frequencyTHz, intensityPct, reverseVoltageV } = normalizeParams(params);
+      const photonEnergyEv = planckEvPerTHz * frequencyTHz;
+      const excessEnergyEv = photonEnergyEv - workFunctionEv;
+      const theoreticalStopVoltageV = excessEnergyEv > 1e-9 ? excessEnergyEv : null;
+      const emission = theoreticalStopVoltageV !== null && intensityPct > 0;
+      const photocurrentAu = emission
+        ? intensityPct * Math.max(0, 1 - reverseVoltageV / theoreticalStopVoltageV)
+        : 0;
+
+      return {
+        emission,
+        photonEnergyEv,
+        maxKineticEnergyEv: theoreticalStopVoltageV,
+        theoreticalStopVoltageV,
+        measurableStopVoltageV: emission ? theoreticalStopVoltageV : null,
+        photocurrentAu,
+      };
+    }
+
+    function formatPhotocurrent(value) {
+      return `${formatCurrentNumber(value)} a.u.`;
+    }
+
+    function formatCurrentNumber(value) {
+      return value > 0 && value < 0.01 ? '<0.01' : value.toFixed(2);
+    }
+  </script>
+  <script id="assessment-model">
+    'use strict';
+    const stopVoltageToleranceV = 0.01;
+
+    function checkComparison(records, [firstId, secondId] = [], task) {
+      const first = records.find((record) => record.id === firstId);
+      const second = records.find((record) => record.id === secondId);
+      const selected = [first, second].filter(Boolean);
+      const issues = [];
+      if (!first || !second) {
+        issues.push('请保存并选择两条仿真记录作为对照。');
+      } else if (first === second) {
+        issues.push(`两处都选中了记录 #${first.id}。请选择另一条记录作为对照。`);
+      } else {
+        if (first.material !== second.material) issues.push('材料发生了变化。请使用同一种阴极材料。');
+        if (Math.round(first.reverseVoltageV * 1000) !== Math.round(second.reverseVoltageV * 1000)) {
+          issues.push('反向电压发生了变化。请用同一档反向电压补做。');
+        }
+        const sameFrequency = first.frequencyTHz === second.frequencyTHz;
+        const sameIntensity = first.intensityPct === second.intensityPct;
+        if (task === 'intensity') {
+          if (!sameFrequency) issues.push('频率发生了变化。请固定频率。');
+          if (sameIntensity) issues.push('两条记录的光强相同。请改变光强后再记录。');
+        } else {
+          if (!sameIntensity) issues.push('光强发生了变化。请固定光强。');
+          if (sameFrequency) issues.push('两条记录的频率相同。请改变频率后再记录。');
+        }
+
+        const withoutCurrent = selected.filter((record) => record.photocurrentAu <= 0);
+        for (const record of withoutCurrent) {
+          let reason = '有光电子逸出，但收集电流为 0';
+          if (record.intensityPct === 0) reason = '光强为 0%';
+          else if (!record.emission) reason = '频率未超过阈频';
+          issues.push(`记录 #${record.id} ${reason}。`);
+        }
+        if (withoutCurrent.length) issues.push('补做时使用阈频以上的频率、非零光强和足够低的反向电压。');
+      }
+      return { selected, valid: issues.length === 0, issues };
+    }
+
+    function evaluate(records, selection = {}, answers = []) {
+      const intensity = checkComparison(records, selection.intensity, 'intensity');
+      const frequency = checkComparison(records, selection.frequency, 'frequency');
+      const voltages = frequency.valid ? frequency.selected.map((record, index) => {
+        const answer = answers[index];
+        const referenceV = record.theoreticalStopVoltageV;
+        let status = 'blank';
+        if (answer != null) {
+          if (!Number.isFinite(answer) || answer < 0) status = 'invalid';
+          else status = Math.abs(answer - referenceV) <= stopVoltageToleranceV + 1e-12 ? 'correct' : 'incorrect';
+        }
+        return { recordId: record.id, referenceV, status };
+      }) : [];
+      const correctCount = voltages.filter(({ status }) => status === 'correct').length;
+      return { intensity, frequency, voltages, correctCount };
+    }
+  </script>
+  <script id="tutor">
+    'use strict';
+    const deepSeekEndpoint = 'https://api.deepseek.com/chat/completions';
+    const deepSeekModel = 'deepseek-flash';
+    const tutorModes = Object.freeze({
+      ask: { label: '你的问题', button: '发送问题', instruction: '结合本次实验直接回答学生的问题。' },
+      hint: { label: '想获得哪方面的提示（可选）', button: '请求提示', instruction: '根据当前步骤提供一个实验提示，引导学生自己验证。' },
+      conclusion: { label: '你的结论', button: '提交结论求反馈', instruction: '根据所选证据检查结论，说明证据是否充分、概念是否准确，并给出至少一项具体改进。' },
+    });
+
+    function summarizeReadings({ emission, photocurrentAu, theoreticalStopVoltageV, maxKineticEnergyEv }) {
+      return { emission, photocurrentAu, theoreticalStopVoltageV, maxKineticEnergyEv };
+    }
+
+    function buildSummary(state, records, rubricResult) {
+      const selectedIds = Object.freeze(Object.fromEntries(Object.entries(state.selection).map(([task, ids]) => [
+        task, Object.freeze(ids.map((id) => id || null)),
+      ])));
+      const selectedRecords = new Set();
+      for (const id of Object.values(selectedIds).flat()) {
+        const record = records.find((entry) => entry.id === id);
+        if (record) selectedRecords.add(record);
+      }
+      for (let i = records.length - 1; i >= 0 && selectedRecords.size < 6; i--) selectedRecords.add(records[i]);
+      const evidence = [...selectedRecords].slice(0, 6).map((record) => Object.freeze({
+        id: record.id, task: record.task, frequencyTHz: record.frequencyTHz,
+        intensityPct: record.intensityPct, reverseVoltageV: record.reverseVoltageV,
+        ...summarizeReadings(record),
+      }));
+      const summary = {
+        snapshotId: state.snapshotId,
+        contextVersion: state.contextVersion,
+        step: state.step,
+        dataSource: 'simulation',
+        modelVersion: state.modelVersion,
+        material: 'Na',
+        workFunctionEv,
+        thresholdTHz,
+        current: Object.freeze({ ...state.params, ...summarizeReadings(calculate(state.params)) }),
+        selectedIds,
+        records: Object.freeze(evidence),
+      };
+      if (rubricResult) {
+        summary.assessment = Object.freeze({
+          intensityComparisonValid: rubricResult.intensity.valid,
+          frequencyComparisonValid: rubricResult.frequency.valid,
+          voltageCorrect: rubricResult.correctCount,
+          voltageScored: rubricResult.voltages.length,
+          voltageResults: Object.freeze(rubricResult.voltages.map(({ recordId, status }) => Object.freeze({ recordId, status }))),
+        });
+      }
+      return Object.freeze(summary);
+    }
+
+    function retryAfterSeconds(value) {
+      if (!value) return null;
+      const seconds = /^\d+$/.test(value) ? Number(value) : Math.ceil((Date.parse(value) - Date.now()) / 1000);
+      return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+    }
+
+    function createDeepSeekTutor(key) {
+      const redact = (text) => text.replaceAll(key, '[已脱敏]');
+      return {
+        async ask({ mode, question, context }, { signal }) {
+          const system = [
+            '你是大学物理光电效应实验助教。请用简洁中文，根据给出的仿真快照回应。',
+            '先引用实际频率、操作条件、读数或记录编号，再解释规律，并给出一步能在本页完成的操作。',
+            '结论反馈依据 selectedIds 的两组证据。证据不足时说清缺少什么。区分光电子逸出和收集电流。',
+            'I–U 曲线采用教学近似。不要编造记录、把理论值称为仪器实测、重判客观分数或索要密钥。',
+            tutorModes[mode].instruction,
+          ].join('\n');
+          let response;
+          try {
+            response = await fetch(deepSeekEndpoint, {
+              method: 'POST', mode: 'cors', credentials: 'omit', redirect: 'error',
+              cache: 'no-store', referrerPolicy: 'no-referrer', signal,
+              headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                model: deepSeekModel, thinking: { type: 'disabled' }, stream: false, max_tokens: 600,
+                messages: [
+                  { role: 'system', content: system },
+                  { role: 'user', content: `本次输入\n${redact(question)}\n\n仿真快照\n${JSON.stringify(context)}` },
+                ],
+              }),
+            });
+          } catch {
+            return { error: 'network' };
+          }
+          if (!response.ok) {
+            const retryAfter = response.status === 429 ? retryAfterSeconds(response.headers.get('Retry-After')) : null;
+            return { error: 'http', status: response.status, retryAfter };
+          }
+          let payload;
+          try {
+            payload = await response.json();
+          } catch (error) {
+            return { error: error instanceof SyntaxError ? 'format' : 'network' };
+          }
+          const choice = payload?.choices?.[0];
+          const content = choice?.message?.content;
+          if (typeof content !== 'string' || !content.trim()) return { error: 'empty' };
+          return {
+            text: redact(content.trim()), provider: 'DeepSeek', model: deepSeekModel,
+            snapshotId: context.snapshotId, truncated: choice.finish_reason === 'length',
+          };
+        },
+      };
+    }
+
+    function tutorErrorMessage({ error, status, retryAfter }) {
+      if (error === 'network') return '浏览器未收到可读响应。请检查网络、页面地址和 DeepSeek 可达性后手动重试。';
+      if (error === 'format') return '回复格式异常，请手动重试。';
+      if (error === 'empty') return '回复为空或缺少文本，请手动重试。';
+      const hints = {
+        400: '请求格式异常，请核对应用的接口设置。',
+        401: '认证失败，请重新输入有效密钥。',
+        402: '余额不足，请检查 DeepSeek API 余额。',
+        403: '访问被拒绝，请核查访问权限和网络。',
+        422: '请求参数异常，请核对应用的接口设置。',
+        429: retryAfter ? `请求受限，请等待 ${retryAfter} 秒后手动重试。` : '请求受限，请稍候手动重试。',
+      };
+      const hint = hints[status] ?? (status >= 500 ? '服务暂不可用，请稍候手动重试。' : '请检查服务状态后手动重试。');
+      return `HTTP ${status} · ${hint}`;
+    }
+
+    function bindTutorPanel(capture, getContextVersion) {
+      const get = (name) => document.getElementById(`tutor-${name}`);
+      const keyField = get('key');
+      const modeField = get('mode');
+      const input = get('input');
+      const status = get('status');
+      const send = get('send');
+      const retry = get('retry');
+      const cancel = get('cancel');
+      const output = get('output');
+      const reply = get('reply');
+      const stale = get('stale');
+      let tutor = null;
+      let nextId = 0;
+      let active = null;
+      let displayedContext = null;
+
+      function refreshContext() {
+        stale.hidden = !displayedContext || displayedContext.contextVersion === getContextVersion();
+      }
+
+      function renderContext(context) {
+        displayedContext = context;
+        output.hidden = !context;
+        reply.hidden = true;
+        reply.textContent = '';
+        const description = get('context');
+        description.textContent = '';
+        if (context) {
+          const { snapshotId, step, current, records } = context;
+          const recordIds = records.map(({ id }) => `#${id}`).join('、');
+          description.textContent = `快照 ${snapshotId} · ${step} · ${current.frequencyTHz} THz / ${current.intensityPct}% / ${current.reverseVoltageV.toFixed(3)} V · ${recordIds ? `附仿真记录 ${recordIds}` : '无已保存记录'}`;
+        }
+        refreshContext();
+      }
+
+      function endPending(abort = false) {
+        const request = active;
+        active = null;
+        if (request) {
+          clearTimeout(request.timer);
+          if (abort) request.controller.abort();
+        }
+        send.disabled = false;
+        cancel.hidden = true;
+      }
+
+      function resetFeedback() {
+        endPending(true);
+        status.textContent = '';
+        retry.hidden = true;
+        renderContext(null);
+      }
+
+      function clearKey() {
+        tutor = null;
+        keyField.value = '';
+        resetFeedback();
+        get('key-status').textContent = '密钥已清除。再次使用 AI 时请重新配置。';
+      }
+
+      function showFailure(message) {
+        status.textContent = message;
+        retry.hidden = false;
+        refreshContext();
+      }
+
+      get('key-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const key = keyField.value.trim();
+        keyField.value = '';
+        if (!/^[\x21-\x7e]{1,512}$/.test(key)) {
+          get('key-status').textContent = tutor ? '请检查新密钥格式。当前配置仍可使用。' : '请输入有效的 DeepSeek API Key。';
+          keyField.focus();
+          return;
+        }
+        resetFeedback();
+        tutor = createDeepSeekTutor(key);
+        get('key-status').textContent = '已为当前页面配置密钥。';
+      });
+
+      modeField.addEventListener('change', () => {
+        const { label, button } = tutorModes[modeField.value];
+        get('input-label').textContent = label;
+        send.textContent = button;
+      });
+
+      get('form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (active) return;
+        if (!tutor) {
+          status.textContent = '请先在上方启用 DeepSeek API Key。';
+          keyField.focus();
+          return;
+        }
+        if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+          status.textContent = '请通过本地 HTTP 预览或 HTTPS 地址打开后再发送。';
+          return;
+        }
+        const mode = modeField.value;
+        const question = input.value.trim().slice(0, 1000);
+        if (!question && mode !== 'hint') {
+          status.textContent = mode === 'ask' ? '请填写本次问题。' : '请填写本次实验结论。';
+          input.focus();
+          return;
+        }
+
+        const context = capture(++nextId, mode);
+        const request = { controller: new AbortController(), timer: null };
+        active = request;
+        renderContext(context);
+        send.disabled = true;
+        cancel.hidden = false;
+        retry.hidden = true;
+        status.textContent = '正在请求 DeepSeek…';
+        request.timer = setTimeout(() => {
+          if (active !== request) return;
+          endPending(true);
+          showFailure('等待已超过 30 秒，请检查网络后手动重试。');
+        }, 30_000);
+
+        try {
+          const result = await tutor.ask({ mode, question, context }, { signal: request.controller.signal });
+          if (active !== request) return;
+          if (result.error) {
+            showFailure(tutorErrorMessage(result));
+          } else {
+            reply.textContent = result.text;
+            reply.hidden = false;
+            status.textContent = result.truncated ? 'DeepSeek 回复不完整，已显示收到的部分。' : '收到 DeepSeek 回复。';
+            if (result.truncated) retry.hidden = false;
+            refreshContext();
+          }
+        } catch {
+          if (active === request) showFailure('无法读取回复，请手动重试。');
+        } finally {
+          if (active === request) endPending();
+        }
+      });
+
+      cancel.addEventListener('click', () => {
+        endPending(true);
+        showFailure('请求已取消，可手动重试。');
+      });
+      get('clear').addEventListener('click', clearKey);
+      window.addEventListener('pagehide', clearKey);
+      window.addEventListener('pageshow', (event) => { if (event.persisted) clearKey(); });
+      get('configure').disabled = false;
+      get('clear').disabled = false;
+      send.disabled = false;
+      return { refreshContext };
+    }
+  </script>
+  <script type="module" id="experiment">
+    const get = (id) => document.getElementById(id);
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const electrons = [...get('electrons').children];
+    const plotBox = { left: 49, right: 352, top: 22, bottom: 166 };
+    const formats = { frequencyTHz: 'frequency', intensityPct: 'intensity', reverseVoltageV: 'voltage' };
+    const modelVersion = 'photoelectric-linear-v1';
+    const tasks = {
+      open: {
+        label: '开放探索',
+        guide: '可以自由调节三个参数，手动保存感兴趣的读数。',
+      },
+      intensity: {
+        label: '固定频率，改变光强',
+        guide: '先预测光强改变时，收集电流与理论遏止电压会怎样变化。提交预测后，将频率固定在 650 THz、反向电压固定在 0.100 V，分别记录光强为 25% 和 75% 的读数。',
+      },
+      frequency: {
+        label: '固定光强，改变频率',
+        guide: '先预测提高频率时，理论遏止电压会怎样变化。提交预测后，将光强固定在 50%、反向电压固定在 0 V，分别记录频率为 650 THz 和 750 THz 的读数。',
+      },
+    };
+    const predictions = new Map();
+    const records = [];
+    const recordedStopFrequencies = new Set();
+    const taskSelect = get('experiment-task');
+    const predictionField = get('prediction');
+    const assessmentForm = get('assessment-form');
+    const assessmentResult = get('assessment-result');
+    const assessmentSelects = {
+      intensity: [get('intensity-a'), get('intensity-b')],
+      frequency: [get('frequency-a'), get('frequency-b')],
+    };
+    const voltageAnswers = [get('voltage-a'), get('voltage-b')];
+    let activeTask = 'open';
+    let params = normalizeParams();
+    let result = calculate(params);
+    let renderFrame = null;
+    let motionFrame = null;
+    let contextVersion = 0;
+    let lastContextSignature = '';
+
+    const controls = Object.entries(formats).map(([parameter, id]) => {
+      const range = get(id);
+      const field = get(`${id}-value`);
+      const { min, max, step, initial } = inputLimits[parameter];
+      const precision = step < 1 ? 3 : 0;
+      for (const input of [range, field]) Object.assign(input, { min, max, step, value: initial });
+      const syncField = () => { field.value = range.valueAsNumber.toFixed(precision); };
+      syncField();
+      range.addEventListener('input', () => {
+        syncField();
+        scheduleRender();
+      });
+      field.addEventListener('input', () => {
+        if (field.validity.valid && Number.isFinite(field.valueAsNumber)) {
+          range.value = field.value;
+          scheduleRender();
+        }
+      });
+      field.addEventListener('change', () => {
+        if (Number.isFinite(field.valueAsNumber)) range.value = field.value;
+        syncField();
+        scheduleRender();
+      });
+      return [parameter, range];
+    });
+
+    function scheduleRender() {
+      if (renderFrame === null) renderFrame = requestAnimationFrame(renderExperiment);
+    }
+
+    function formatQuantity(value, unit) {
+      return value === null ? '不适用' : `${value.toFixed(3)} ${unit}`;
+    }
+
+    function setAttributes(node, attributes) {
+      for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    }
+
+    function addSvg(group, name, attributes, label) {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', name);
+      setAttributes(node, attributes);
+      if (label !== undefined) node.textContent = label;
+      group.append(node);
+    }
+
+    function createPlot(id, xTicks, yTicks, xLabel, yLabel) {
+      const svg = get(id);
+      const axes = svg.querySelector('.axes');
+      const { left, right, top, bottom } = plotBox;
+      const x = (value) => left + (right - left) * (value - xTicks[0]) / (xTicks.at(-1) - xTicks[0]);
+      const y = (value) => bottom - (bottom - top) * value / yTicks.at(-1);
+      for (const tick of xTicks) {
+        addSvg(axes, 'line', { class: 'grid-line', x1: x(tick), x2: x(tick), y1: top, y2: bottom });
+        addSvg(axes, 'text', { x: x(tick), y: bottom + 18, 'text-anchor': 'middle' }, tick);
+      }
+      for (const tick of yTicks) {
+        addSvg(axes, 'line', { class: 'grid-line', x1: left, x2: right, y1: y(tick), y2: y(tick) });
+        addSvg(axes, 'text', { x: left - 7, y: y(tick) + 4, 'text-anchor': 'end' }, tick);
+      }
+      addSvg(axes, 'text', { x: left, y: top - 6 }, yLabel);
+      addSvg(axes, 'text', { x: (left + right) / 2, y: 206, 'text-anchor': 'middle' }, xLabel);
+      return { svg, x, y };
+    }
+
+    function drawPath(plot, selector, points) {
+      const path = points.map(([x, y], index) => `${index === 0 ? 'M' : 'L'} ${plot.x(x)} ${plot.y(y)}`);
+      plot.svg.querySelector(selector).setAttribute('d', path.join(' '));
+    }
+
+    function drawCurrentPoint(plot, x, y) {
+      const dot = plot.svg.querySelector('.current-point');
+      dot.setAttribute('visibility', y === null ? 'hidden' : 'visible');
+      if (y !== null) setAttributes(dot, { cx: plot.x(x), cy: plot.y(y) });
+    }
+
+    function createRow([label, ...values]) {
+      const row = document.createElement('tr');
+      const head = document.createElement('th');
+      head.scope = 'row';
+      head.textContent = label;
+      row.append(head);
+      for (const value of values) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      }
+      return row;
+    }
+
+    function renderRows(id, data) {
+      get(id).replaceChildren(...data.map(createRow));
+    }
+
+    const ivPlot = createPlot('iv-plot', [0, 0.5, 1, 1.5], [0, 25, 50, 75, 100], '反向电压（V）', '光电流（a.u.）');
+    const stopPlot = createPlot('stop-plot', [450, 600, 750, 900], [0, 0.4, 0.8, 1.2, 1.4], '频率（THz）', '理论遏止电压（V）');
+    const maxFrequency = inputLimits.frequencyTHz.max;
+    const maxStop = calculate({ frequencyTHz: maxFrequency }).theoreticalStopVoltageV;
+    drawPath(stopPlot, '.theory', [[thresholdTHz, 0], [maxFrequency, maxStop]]);
+
+    let lastCurve = {};
+    function renderCharts() {
+      const { frequencyTHz, intensityPct, reverseVoltageV } = params;
+      const { photocurrentAu, theoreticalStopVoltageV, measurableStopVoltageV } = result;
+      const maxVoltage = inputLimits.reverseVoltageV.max;
+      const atVoltage = (voltage) => calculate({ ...params, reverseVoltageV: voltage }).photocurrentAu;
+      if (frequencyTHz !== lastCurve.frequencyTHz || intensityPct !== lastCurve.intensityPct) {
+        const voltages = measurableStopVoltageV === null ? [0, maxVoltage] : [0, measurableStopVoltageV, maxVoltage];
+        drawPath(ivPlot, '.curve', voltages.map((voltage) => [voltage, atVoltage(voltage)]));
+        const marker = ivPlot.svg.querySelector('.stop-line');
+        marker.setAttribute('visibility', measurableStopVoltageV === null ? 'hidden' : 'visible');
+        if (measurableStopVoltageV !== null) {
+          const x = ivPlot.x(measurableStopVoltageV);
+          setAttributes(marker, { x1: x, x2: x, y1: plotBox.top, y2: plotBox.bottom });
+        }
+        lastCurve = { frequencyTHz, intensityPct };
+      }
+      drawCurrentPoint(ivPlot, reverseVoltageV, photocurrentAu);
+      drawCurrentPoint(stopPlot, frequencyTHz, theoreticalStopVoltageV);
+      get('iv-legend').textContent = measurableStopVoltageV === null
+        ? '圆点为当前条件 · 当前无可测遏止电压'
+        : `圆点为当前条件 · 竖虚线为遏止电压 ${measurableStopVoltageV.toFixed(3)} V`;
+      const ivRows = [
+        ['当前', reverseVoltageV.toFixed(3), formatCurrentNumber(photocurrentAu)],
+        ['零反压', '0.000', formatCurrentNumber(atVoltage(0))],
+      ];
+      if (measurableStopVoltageV !== null) ivRows.push(['精确遏止点', measurableStopVoltageV.toFixed(6), '0.00']);
+      ivRows.push(['最大反压', maxVoltage.toFixed(3), formatCurrentNumber(atVoltage(maxVoltage))]);
+      renderRows('iv-table', ivRows);
+      renderRows('stop-table', [
+        ['当前理论值', frequencyTHz, theoreticalStopVoltageV?.toFixed(3) ?? '不适用'],
+        ...[550, 650, 750].map((frequency) => [
+          '理论样本', frequency, calculate({ frequencyTHz: frequency }).theoreticalStopVoltageV?.toFixed(3) ?? '不适用',
+        ]),
+      ]);
+    }
+
+    function canRecord() {
+      return activeTask === 'open' || Boolean(predictions.get(activeTask)?.submitted);
+    }
+
+    function updateRecordAvailability() {
+      const ready = canRecord();
+      get('record-data').disabled = !ready;
+      get('record-status').textContent = ready ? '' : '请先在上方提交本任务的预测。';
+    }
+
+    function showPredictionStatus() {
+      const { submitted, draft } = predictions.get(activeTask) ?? {};
+      get('prediction-status').textContent = submitted
+        ? (submitted === draft.trim() ? '已提交预测。' : '当前修改待提交，已保留上次提交的预测。')
+        : '';
+    }
+
+    function selectTask() {
+      activeTask = taskSelect.value;
+      get('task-guide').textContent = tasks[activeTask].guide;
+      get('prediction-form').hidden = activeTask === 'open';
+      predictionField.value = predictions.get(activeTask)?.draft ?? '';
+      showPredictionStatus();
+      updateRecordAvailability();
+      tutorPanel.refreshContext();
+    }
+
+    function addRecordToChart(record) {
+      const { id, frequencyTHz, measurableStopVoltageV } = record;
+      if (measurableStopVoltageV === null) return;
+
+      get('stop-record-table').append(createRow([`记录 #${id}`, frequencyTHz, measurableStopVoltageV.toFixed(3)]));
+      if (recordedStopFrequencies.has(frequencyTHz)) return;
+
+      recordedStopFrequencies.add(frequencyTHz);
+      addSvg(get('stop-record-points'), 'rect', {
+        class: 'record-point', x: stopPlot.x(frequencyTHz) - 7, y: stopPlot.y(measurableStopVoltageV) - 7,
+        width: 14, height: 14,
+      });
+    }
+
+    function appendRecord(record) {
+      const item = document.createElement('li');
+      const title = document.createElement('strong');
+      title.textContent = `记录 #${record.id}`;
+      const task = document.createElement('small');
+      task.textContent = tasks[record.task].label;
+      const readings = document.createElement('dl');
+      const stopVoltage = formatQuantity(record.theoreticalStopVoltageV, 'V');
+      const values = [
+        ['频率', `${record.frequencyTHz} THz`], ['相对光强', `${record.intensityPct}%`],
+        ['反向电压', formatQuantity(record.reverseVoltageV, 'V')], ['收集电流', formatPhotocurrent(record.photocurrentAu)],
+        ['光电子逸出', record.emission ? '有' : '无'], ['理论遏止电压', stopVoltage],
+      ];
+      for (const [label, value] of values) {
+        const pair = document.createElement('div');
+        const term = document.createElement('dt');
+        const description = document.createElement('dd');
+        term.textContent = label;
+        description.textContent = value;
+        pair.append(term, description);
+        readings.append(pair);
+      }
+      item.append(title, task, readings);
+      if (record.theoreticalStopVoltageV !== null && record.measurableStopVoltageV === null) {
+        const note = document.createElement('p');
+        note.className = 'muted';
+        note.textContent = '光强为零，无可测遏止电压。';
+        item.append(note);
+      }
+      get('record-list').append(item);
+    }
+
+    function recordCurrentData() {
+      if (!canRecord()) return;
+
+      // Read the controls in case their scheduled render has not run yet.
+      const conditions = readParams();
+      const record = Object.freeze({
+        id: records.length + 1,
+        recordedAt: new Date().toISOString(),
+        dataSource: 'simulation',
+        modelVersion,
+        material: 'Na',
+        task: activeTask,
+        ...conditions,
+        ...calculate(conditions),
+      });
+      records.push(record);
+      appendRecord(record);
+      addRecordToChart(record);
+      const choice = `#${record.id} · ${record.frequencyTHz} THz · ${record.intensityPct}% · ${record.reverseVoltageV.toFixed(3)} V`;
+      for (const select of [...assessmentSelects.intensity, ...assessmentSelects.frequency]) {
+        select.add(new Option(choice, record.id));
+      }
+      get('records-empty').hidden = true;
+      get('export-csv').disabled = false;
+      get('record-status').textContent = `已保存仿真记录 #${record.id}。`;
+      tutorPanel.refreshContext();
+    }
+
+    function showAssessment({ intensity, frequency, voltages, correctCount }) {
+      const feedback = document.createDocumentFragment();
+      const appendFeedback = (title, messages) => {
+        const heading = document.createElement('h3');
+        const list = document.createElement('ul');
+        heading.textContent = title;
+        for (const message of messages) {
+          const item = document.createElement('li');
+          item.textContent = message;
+          list.append(item);
+        }
+        feedback.append(heading, list);
+      };
+      for (const [task, comparison] of Object.entries({ intensity, frequency })) {
+        const [first, second] = comparison.selected;
+        const title = `${tasks[task].label} · ${comparison.valid ? '对照有效' : '请补做'}`;
+        const messages = comparison.valid
+          ? [`记录 #${first.id} 与 #${second.id} 的固定量一致，且都能收集到光电流。`]
+          : comparison.issues;
+        if (task === 'intensity' && comparison.valid) {
+          messages.push(`两条记录的电流分别为 ${formatPhotocurrent(first.photocurrentAu)} 和 ${formatPhotocurrent(second.photocurrentAu)}，理论遏止电压均为 ${formatQuantity(first.theoreticalStopVoltageV, 'V')}。`);
+        }
+        appendFeedback(title, messages);
+      }
+      if (frequency.valid) {
+        const messages = voltages.map(({ recordId, referenceV, status }) => {
+          const prefix = `记录 #${recordId}`;
+          if (status === 'blank') return `${prefix} 未作答。请填写理论遏止电压。`;
+          if (status === 'invalid') return `${prefix} 请输入非负数值，单位为 V。`;
+          const outcome = status === 'correct' ? '正确' : '超出允许误差';
+          return `${prefix} ${outcome}，模型参考值为 ${formatQuantity(referenceV, 'V')}。`;
+        });
+        appendFeedback(`遏止电压题 · ${correctCount} / ${voltages.length} 分`, messages);
+      } else {
+        appendFeedback('遏止电压题 · 待评估', ['补齐有效的频率对照后再提交数值题。']);
+      }
+      assessmentResult.replaceChildren(feedback);
+    }
+
+    function downloadCsv() {
+      const header = 'record_id,recorded_at,data_source,model_version,material,frequency_thz,intensity_pct,reverse_voltage_v,emission,photocurrent_au,theoretical_stop_voltage_v,measurable_stop_voltage_v,photon_energy_ev,max_kinetic_energy_ev,experiment_task';
+      const rows = records.map((record) => [
+        record.id, record.recordedAt, record.dataSource, record.modelVersion, record.material,
+        record.frequencyTHz, record.intensityPct, record.reverseVoltageV, record.emission,
+        record.photocurrentAu, record.theoreticalStopVoltageV, record.measurableStopVoltageV,
+        record.photonEnergyEv, record.maxKineticEnergyEv, record.task,
+      ].join(','));
+      const blob = new Blob(['\uFEFF', [header, ...rows].join('\r\n'), '\r\n'], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = '光电效应-仿真数据.csv';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function placeElectrons(phase) {
+      const count = Math.ceil(params.intensityPct / 100 * electrons.length);
+      const collected = result.photocurrentAu > 0 ? Math.ceil(count * result.photocurrentAu / params.intensityPct) : 0;
+      for (const [index, dot] of electrons.entries()) {
+        const progress = (phase + index / electrons.length) % 1;
+        const travel = index < collected ? progress : 0.78 * (1 - Math.abs(2 * progress - 1));
+        setAttributes(dot, {
+          cx: 121 + travel * 184,
+          cy: 83 + index * 10,
+          visibility: result.emission && index < count ? 'visible' : 'hidden',
+        });
+      }
+    }
+
+    function animate(timestamp) {
+      placeElectrons((timestamp % 1250) / 1250);
+      motionFrame = requestAnimationFrame(animate);
+    }
+
+    function updateMotion() {
+      if (motionFrame !== null) cancelAnimationFrame(motionFrame);
+      motionFrame = null;
+      placeElectrons(0.3);
+      if (result.emission && !document.hidden && !reducedMotion.matches) {
+        motionFrame = requestAnimationFrame(animate);
+      }
+    }
+
+    function renderDevice() {
+      const beam = get('beam');
+      const hue = 16 + (params.frequencyTHz - inputLimits.frequencyTHz.min) * 0.62;
+      beam.style.stroke = `hsl(${hue} 85% 68%)`;
+      beam.style.opacity = params.intensityPct === 0 ? '0' : 0.22 + 0.78 * params.intensityPct / 100;
+      const status = get('device-state');
+      let message = '有逸出，有电子到达收集极';
+      if (params.intensityPct === 0) message = '光强为零，无光电子逸出';
+      else if (!result.emission) message = '频率未超过阈频，无光电子逸出';
+      else if (result.photocurrentAu === 0) message = '有逸出，收集电流为 0';
+      if (status.textContent !== message) status.textContent = message;
+      updateMotion();
+    }
+
+    function readParams() {
+      return normalizeParams(Object.fromEntries(controls.map(([name, range]) => [name, range.valueAsNumber])));
+    }
+
+    function readAssessmentInputs() {
+      const selection = Object.fromEntries(Object.entries(assessmentSelects).map(([task, selects]) => [
+        task, selects.map((select) => Number(select.value)),
+      ]));
+      const answers = voltageAnswers.map((field) => field.value === '' && !field.validity.badInput ? null : field.valueAsNumber);
+      return { selection, answers };
+    }
+
+    function readLabContext() {
+      const params = readParams();
+      const { selection, answers } = readAssessmentInputs();
+      const answerSignature = answers.map((value) => Number.isNaN(value) ? 'invalid' : value);
+      const signature = JSON.stringify([activeTask, params, records.length, selection, answerSignature]);
+      if (signature !== lastContextSignature) {
+        contextVersion += 1;
+        lastContextSignature = signature;
+      }
+      return { contextVersion, params, selection, answers, step: tasks[activeTask].label, modelVersion };
+    }
+
+    function captureTutorContext(snapshotId, mode) {
+      const state = readLabContext();
+      const rubric = mode === 'conclusion' ? evaluate(records, state.selection, state.answers) : null;
+      return buildSummary({ ...state, snapshotId }, records, rubric);
+    }
+
+    function renderExperiment() {
+      renderFrame = null;
+      params = readParams();
+      result = calculate(params);
+      get('current').textContent = formatPhotocurrent(result.photocurrentAu);
+      get('energy').textContent = formatQuantity(result.maxKineticEnergyEv, 'eV');
+      get('stop-voltage').textContent = formatQuantity(result.theoreticalStopVoltageV, 'V');
+      renderCharts();
+      renderDevice();
+      tutorPanel.refreshContext();
+    }
+
+    const tutorPanel = bindTutorPanel(captureTutorContext, () => readLabContext().contextVersion);
+    document.addEventListener('visibilitychange', updateMotion);
+    reducedMotion.addEventListener('change', updateMotion);
+    taskSelect.addEventListener('change', selectTask);
+    predictionField.addEventListener('input', () => {
+      predictions.set(activeTask, { ...predictions.get(activeTask), draft: predictionField.value });
+      showPredictionStatus();
+    });
+    get('prediction-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const submitted = predictionField.value.trim();
+      if (!submitted) {
+        get('prediction-status').textContent = '请填写预测后再提交。';
+        predictionField.focus();
+        return;
+      }
+      predictions.set(activeTask, { draft: submitted, submitted });
+      predictionField.value = submitted;
+      showPredictionStatus();
+      updateRecordAvailability();
+    });
+    get('record-data').addEventListener('click', recordCurrentData);
+    get('export-csv').addEventListener('click', downloadCsv);
+    for (const [index, select] of assessmentSelects.frequency.entries()) {
+      select.addEventListener('change', () => {
+        voltageAnswers[index].value = '';
+        voltageAnswers[index].disabled = !select.value;
+        tutorPanel.refreshContext();
+      });
+    }
+    assessmentForm.addEventListener('input', () => {
+      assessmentResult.replaceChildren();
+      tutorPanel.refreshContext();
+    });
+    assessmentForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const { selection, answers } = readAssessmentInputs();
+      showAssessment(evaluate(records, selection, answers));
+    });
+    taskSelect.value = activeTask;
+    selectTask();
+    get('threshold').textContent = `${thresholdTHz.toFixed(3)} THz`;
+    renderExperiment();
+    performance.mark('experiment-ready');
+  </script>
+</body>
+</html>
