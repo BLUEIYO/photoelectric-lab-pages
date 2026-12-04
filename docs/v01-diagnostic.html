@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.deepseek.com; base-uri 'none'; form-action 'none'">
+  <title>光电效应实验 · V-01 直连诊断</title>
+  <style>
+    :root { color-scheme: light dark; font: 100%/1.6 system-ui, sans-serif; }
+    body { margin: 0; }
+    main { max-width: 38rem; margin: 2rem auto; padding: 0 1rem; }
+    h1 { line-height: 1.25; }
+    label, input { display: block; }
+    input, button { box-sizing: border-box; min-height: 44px; padding: .5rem .75rem; font: inherit; }
+    input { width: 100%; margin: .25rem 0 .75rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    #source, #status, #reply { overflow-wrap: anywhere; }
+    #reply { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>V-01 直连诊断</h1>
+    <p>点击发送后，页面会把这条仿真摘要交给 DeepSeek，费用计入密钥所属账户。</p>
+    <p id="sample">仿真摘要｜钠阴极，650 THz，50% 相对光强，0 V 反向电压。光电子有逸出，收集电流约 50 a.u.，理论遏止电压约 0.228 V。</p>
+    <form id="diagnostic" autocomplete="off">
+      <label for="key">DeepSeek API Key</label>
+      <input id="key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="key-help">
+      <p id="key-help">请在本页填入自己的密钥。刷新或离开后需重新输入。</p>
+      <div class="actions">
+        <button id="send" type="submit">发送一次</button>
+        <button id="cancel" type="button" disabled>取消请求</button>
+        <button id="clear" type="button">清除密钥</button>
+      </div>
+    </form>
+    <p id="source"></p>
+    <p id="status" role="status" aria-atomic="true">等待发送。</p>
+    <p id="reply" aria-live="polite" hidden></p>
+  </main>
+  <script>
+    'use strict';
+
+    const endpoint = 'https://api.deepseek.com/chat/completions';
+    const model = 'deepseek-flash';
+    const form = document.querySelector('#diagnostic');
+    const keyInput = document.querySelector('#key');
+    const sendButton = document.querySelector('#send');
+    const cancelButton = document.querySelector('#cancel');
+    const status = document.querySelector('#status');
+    const reply = document.querySelector('#reply');
+    const sample = document.querySelector('#sample').textContent;
+    let apiKey = '';
+    let activeRequest = null;
+
+    document.querySelector('#source').textContent = location.origin === 'null'
+      ? '页面来源为本地文件。请通过 HTTP 预览或 HTTPS 地址打开。'
+      : `页面来源 ${location.origin} · 模型 ${model}`;
+
+    function setPending(pending) {
+      sendButton.disabled = pending;
+      cancelButton.disabled = !pending;
+      keyInput.disabled = pending;
+    }
+
+    function stopRequest() {
+      activeRequest?.abort();
+      activeRequest = null;
+      setPending(false);
+    }
+
+    function showReply(text = '') {
+      reply.textContent = text;
+      reply.hidden = text.length === 0;
+    }
+
+    function clearKey() {
+      stopRequest();
+      apiKey = '';
+      keyInput.value = '';
+      showReply();
+      status.textContent = '密钥已清除。';
+    }
+
+    function httpHint(code) {
+      switch (code) {
+        case 400:
+        case 422: return '请求参数异常，请核对接口和模型。';
+        case 401: return '认证失败，请重新输入有效密钥。';
+        case 402: return '请检查 DeepSeek API 余额。';
+        case 403: return '请检查访问权限和网络。';
+        case 429: return '请求受限，请稍候手动重试。';
+        default: return code >= 500 ? '服务暂不可用，请稍候手动重试。' : '请核对网络和服务状态。';
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (activeRequest) return;
+
+      showReply();
+      if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+        status.textContent = '请通过 HTTP 预览或 HTTPS 地址打开后再发送。';
+        return;
+      }
+
+      apiKey = keyInput.value.trim() || apiKey;
+      keyInput.value = '';
+      if (!apiKey) {
+        status.textContent = '请先输入 DeepSeek API Key。';
+        keyInput.focus();
+        return;
+      }
+
+      const controller = new AbortController();
+      const started = performance.now();
+      const elapsed = () => `${Math.round(performance.now() - started)} ms`;
+      activeRequest = controller;
+      setPending(true);
+      status.textContent = '正在请求 DeepSeek…';
+      const timeout = setTimeout(() => controller.abort(), 30_000);
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          mode: 'cors',
+          credentials: 'omit',
+          redirect: 'error',
+          cache: 'no-store',
+          signal: controller.signal,
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model,
+            thinking: { type: 'disabled' },
+            stream: false,
+            max_tokens: 600,
+            messages: [
+              { role: 'system', content: '你是大学物理实验助教。用中文简短回应仿真条件，并给出一步能在实验中执行的验证操作。' },
+              { role: 'user', content: `${sample}\n保持频率和光强时，接下来可以如何验证遏止电压？` },
+            ],
+          }),
+        });
+        if (activeRequest !== controller) return;
+
+        if (!response.ok) {
+          status.textContent = `HTTP ${response.status} · ${elapsed()}。${httpHint(response.status)}`;
+          return;
+        }
+
+        const payload = await response.json();
+        if (activeRequest !== controller) return;
+        const choice = payload?.choices?.[0];
+        const content = choice?.message?.content;
+        if (typeof content !== 'string' || !content.trim()) {
+          status.textContent = `HTTP ${response.status} · ${elapsed()}。回复为空或缺少文本，请手动重试。`;
+          return;
+        }
+
+        showReply(content.replaceAll(apiKey, '[已脱敏]').trim());
+        const outcome = choice.finish_reason === 'length' ? '回复已截断。' : '收到可读回复。';
+        status.textContent = `HTTP ${response.status} · ${elapsed()}。${outcome}`;
+      } catch (error) {
+        if (activeRequest !== controller) return;
+        if (controller.signal.aborted) {
+          status.textContent = `等待超时 · ${elapsed()}。请检查网络后手动重试。`;
+        } else if (error instanceof SyntaxError) {
+          status.textContent = `回复格式异常 · ${elapsed()}。请手动重试。`;
+        } else {
+          status.textContent = `浏览器未收到可读响应 · ${elapsed()}。请检查网络和跨域请求。`;
+        }
+      } finally {
+        clearTimeout(timeout);
+        if (activeRequest === controller) stopRequest();
+      }
+    });
+
+    cancelButton.addEventListener('click', () => {
+      stopRequest();
+      status.textContent = '请求已取消，可以手动重试。';
+    });
+    document.querySelector('#clear').addEventListener('click', clearKey);
+    window.addEventListener('pagehide', clearKey);
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) clearKey();
+    });
+  </script>
+</body>
+</html>
